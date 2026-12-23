@@ -14,6 +14,7 @@ import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
 import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.velocity.command.LobbyCommand;
+import dev.lumenmp.velocity.command.SlotsCommand;
 import dev.lumenmp.velocity.listener.InitialServerListener;
 import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
@@ -36,6 +37,8 @@ public final class VelocityEngine {
 
     private final LumenPlayerHolder playerHolder;
     private final TranslationStore translationStore;
+
+    private int slots = 250;
 
     @Inject
     public VelocityEngine(final ProxyServer server, final Logger logger) {
@@ -70,6 +73,7 @@ public final class VelocityEngine {
         commandManager.register(
                 commandManager.metaBuilder("hub").aliases("lobby").plugin(this).build(),
                 new LobbyCommand(serverRegistry));
+        commandManager.register(commandManager.metaBuilder("slots").plugin(this).build(), new SlotsCommand(this));
 
         eventManager.register(this, new InitialServerListener(serverRegistry));
         eventManager.register(this, new LobbyFallbackListener(serverRegistry));
@@ -86,5 +90,13 @@ public final class VelocityEngine {
 
     public TranslationStore translationStore() {
         return this.translationStore;
+    }
+
+    public int slots() {
+        return this.slots;
+    }
+
+    public void slots(final int slots) {
+        this.slots = slots;
     }
 }
