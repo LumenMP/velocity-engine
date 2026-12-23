@@ -25,11 +25,6 @@ public final class PlayerListener {
         }
 
         final String username = event.getUsername();
-        if (username == null) {
-            event.setResult(PreLoginEvent.PreLoginComponentResult.denied(Component.text("Invalid Username")));
-            return;
-        }
-
         final ProfileService profileService = this.client.profileService();
         if (profileService.findProfileById(uniqueId).isEmpty()) {
             profileService.createRequest(uniqueId, username);
