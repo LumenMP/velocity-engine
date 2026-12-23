@@ -14,11 +14,13 @@ import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
 import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.velocity.command.LobbyCommand;
+import dev.lumenmp.velocity.command.MaintenanceCommand;
 import dev.lumenmp.velocity.command.SlotsCommand;
 import dev.lumenmp.velocity.listener.InitialServerListener;
 import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
 import dev.lumenmp.velocity.listener.ServerListener;
+import dev.lumenmp.velocity.maintenance.MaintenanceService;
 import dev.lumenmp.velocity.player.LumenPlayerHolder;
 import dev.lumenmp.velocity.server.ServerRegistry;
 import net.kyori.adventure.translation.GlobalTranslator;
@@ -37,6 +39,7 @@ public final class VelocityEngine {
     private final LumenClient client;
 
     private final LumenPlayerHolder playerHolder;
+    private final MaintenanceService maintenanceService;
     private final TranslationStore translationStore;
 
     private int slots = 250;
@@ -51,8 +54,8 @@ public final class VelocityEngine {
 
         this.client = new LumenClient(baseUrl, apiKey);
 
+        this.maintenanceService = new MaintenanceService();
         this.playerHolder = new LumenPlayerHolder(this.client);
-
         this.translationStore = TranslationStore.translationStore();
         final CrowdinTranslationProvider translationProvider =
                 new CrowdinTranslationProvider(Long.parseLong(System.getenv("CROWDIN_PROJECT_ID")));
@@ -75,7 +78,11 @@ public final class VelocityEngine {
         commandManager.register(
                 commandManager.metaBuilder("hub").aliases("lobby").plugin(this).build(),
                 new LobbyCommand(serverRegistry));
-        commandManager.register(commandManager.metaBuilder("slots").plugin(this).build(), new SlotsCommand(this));
+        commandManager.register(
+                commandManager.metaBuilder("maintenance").plugin(this).build(),
+                new MaintenanceCommand(this.client, this.maintenanceService));
+        commandManager.register(
+                commandManager.metaBuilder("slots").plugin(this).build(), new SlotsCommand(this.client, this));
 
         eventManager.register(this, new InitialServerListener(serverRegistry));
         eventManager.register(this, new LobbyFallbackListener(serverRegistry));
@@ -88,6 +95,10 @@ public final class VelocityEngine {
 
     public LumenPlayerHolder playerHolder() {
         return this.playerHolder;
+    }
+
+    public MaintenanceService maintenanceService() {
+        return this.maintenanceService;
     }
 
     public TranslationStore translationStore() {
