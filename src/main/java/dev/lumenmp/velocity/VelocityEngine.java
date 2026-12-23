@@ -6,11 +6,18 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.velocity.listener.InitialServerListener;
+import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
+import dev.lumenmp.velocity.server.ServerRegistry;
 import org.slf4j.Logger;
+
+import java.time.Duration;
 
 @Plugin(id = "velocity-lumen", name = "Velocity-Engine", authors = "kurai")
 public final class VelocityEngine {
+
+    private static final Duration SERVER_SYNC_INTERVAL = Duration.ofSeconds(2);
 
     private final ProxyServer server;
     private final Logger logger;
@@ -31,5 +38,14 @@ public final class VelocityEngine {
     @Subscribe
     public void onInitialize(final ProxyInitializeEvent event) {
         this.server.getEventManager().register(this, new PlayerListener(this.client));
+
+        final var serverRegistry = new ServerRegistry(this.server, this.logger, this.client.serverService());
+        this.server.getEventManager().register(this, new InitialServerListener(serverRegistry));
+        this.server.getEventManager().register(this, new LobbyFallbackListener(serverRegistry));
+        this.server
+                .getScheduler()
+                .buildTask(this, serverRegistry::sync)
+                .repeat(SERVER_SYNC_INTERVAL)
+                .schedule();
     }
 }
