@@ -5,12 +5,11 @@ import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.client.profile.ProfileService;
+import dev.lumenmp.velocity.TranslationKeys;
 import dev.lumenmp.velocity.player.LumenPlayer;
 import net.kyori.adventure.text.Component;
 
 import java.util.UUID;
-
-import static dev.kurai.i18n4j.TranslationKey.translationKey;
 
 public final class PlayerListener {
 
@@ -42,6 +41,6 @@ public final class PlayerListener {
         }
 
         final LumenPlayer lumenPlayer = LumenPlayer.player(event.getPlayer());
-        lumenPlayer.sendMessage(translationKey("proxy.welcome_message"));
+        lumenPlayer.sendMessage(TranslationKeys.BASE_KEY.append("welcome_message"));
     }
 }
