@@ -3,8 +3,12 @@ package dev.lumenmp.velocity.player;
 import com.velocitypowered.api.proxy.Player;
 import dev.kurai.i18n4j.TranslationKey;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.client.profile.Profile;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.translation.GlobalTranslator;
+
+import java.util.Optional;
 
 public final class LumenPlayer {
 
@@ -25,10 +29,12 @@ public final class LumenPlayer {
     }
 
     public void sendMessage(final TranslationKey key) {
-        this.client
-                .profileService()
-                .findProfileById(this.player.getUniqueId())
-                .ifPresent(profile -> this.player.sendMessage(
-                        GlobalTranslator.render(Component.translatable(key.key()), profile.locale())));
+        this.player.sendMessage(this.render(key));
+    }
+
+    public Component render(final TranslationKey key) {
+        final Optional<Profile> profileOptional = this.client.profileService().findProfileById(this.player.getUniqueId());
+        final TranslatableComponent translatable = Component.translatable(key.key());
+        return profileOptional.map(profile -> GlobalTranslator.render(translatable, profile.locale())).orElse(translatable);
     }
 }
