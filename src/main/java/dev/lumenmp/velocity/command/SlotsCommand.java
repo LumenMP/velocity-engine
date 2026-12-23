@@ -36,7 +36,12 @@ public final class SlotsCommand implements SimpleCommand {
             slots = Integer.parseInt(args[0]);
         } catch (NumberFormatException e) {
             lumenPlayer.sendMessage(SLOTS_KEY.append("invalid_value"));
-            throw new RuntimeException(e);
+            return;
+        }
+
+        if (slots < 0) {
+            lumenPlayer.sendMessage(SLOTS_KEY.append("invalid_value"));
+            return;
         }
 
         lumenPlayer.sendMessage(
