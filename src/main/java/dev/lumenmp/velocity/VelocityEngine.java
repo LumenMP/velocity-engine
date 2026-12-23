@@ -18,6 +18,7 @@ import dev.lumenmp.velocity.command.SlotsCommand;
 import dev.lumenmp.velocity.listener.InitialServerListener;
 import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
+import dev.lumenmp.velocity.listener.ServerListener;
 import dev.lumenmp.velocity.player.LumenPlayerHolder;
 import dev.lumenmp.velocity.server.ServerRegistry;
 import net.kyori.adventure.translation.GlobalTranslator;
@@ -67,6 +68,7 @@ public final class VelocityEngine {
     public void onInitialize(final ProxyInitializeEvent event) {
         final EventManager eventManager = this.server.getEventManager();
         eventManager.register(this, new PlayerListener(this.client));
+        eventManager.register(this, new ServerListener(this));
 
         final var serverRegistry = new ServerRegistry(this.server, this.logger, this.client.serverService());
         final CommandManager commandManager = this.server.getCommandManager();
