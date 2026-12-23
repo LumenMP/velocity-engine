@@ -1,5 +1,7 @@
 package dev.lumenmp.velocity;
 
+import com.crowdin.client.Client;
+import com.crowdin.client.core.model.Credentials;
 import com.google.inject.Inject;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.event.EventManager;
@@ -7,15 +9,22 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
+import dev.kurai.i18n4j.Translation;
+import dev.kurai.i18n4j.TranslationStore;
+import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
+import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.velocity.command.LobbyCommand;
 import dev.lumenmp.velocity.listener.InitialServerListener;
 import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
+import dev.lumenmp.velocity.player.LumenPlayerHolder;
 import dev.lumenmp.velocity.server.ServerRegistry;
+import net.kyori.adventure.translation.GlobalTranslator;
 import org.slf4j.Logger;
 
 import java.time.Duration;
+import java.util.Collection;
 
 @Plugin(id = "velocity-lumen", name = "Velocity-Engine", authors = "kurai")
 public final class VelocityEngine {
@@ -27,6 +36,9 @@ public final class VelocityEngine {
 
     private final LumenClient client;
 
+    private final LumenPlayerHolder playerHolder;
+    private final TranslationStore translationStore;
+
     @Inject
     public VelocityEngine(final ProxyServer server, final Logger logger) {
         this.server = server;
@@ -36,6 +48,18 @@ public final class VelocityEngine {
         final String apiKey = System.getenv("LUMEN_CLIENT_API_KEY");
 
         this.client = new LumenClient(baseUrl, apiKey);
+
+        this.playerHolder = new LumenPlayerHolder(this.client);
+
+        this.translationStore = TranslationStore.translationStore();
+        final CrowdinTranslationProvider translationProvider =
+                new CrowdinTranslationProvider(Long.parseLong(System.getenv("CROWDIN_PROJECT_ID")));
+        final var translations = translationProvider.provideTranslations(
+                new Client(new Credentials(System.getenv("CROWDIN_TOKEN"), null)));
+        this.logger.info("Loaded {} translations", translations.size());
+        this.translationStore.insertMany(translations);
+
+        GlobalTranslator.translator().addSource(new BuiltinMiniMessageTranslator(this.translationStore));
     }
 
     @Subscribe
@@ -56,5 +80,13 @@ public final class VelocityEngine {
                 .buildTask(this, serverRegistry::sync)
                 .repeat(SERVER_SYNC_INTERVAL)
                 .schedule();
+    }
+
+    public LumenPlayerHolder playerHolder() {
+        return this.playerHolder;
+    }
+
+    public TranslationStore translationStore() {
+        return this.translationStore;
     }
 }
