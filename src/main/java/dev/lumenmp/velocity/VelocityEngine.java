@@ -12,10 +12,7 @@ import dev.kurai.i18n4j.TranslationStore;
 import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
 import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
-import dev.lumenmp.velocity.command.LampFactory;
-import dev.lumenmp.velocity.command.LobbyCommand;
-import dev.lumenmp.velocity.command.MaintenanceCommand;
-import dev.lumenmp.velocity.command.SlotsCommand;
+import dev.lumenmp.velocity.command.*;
 import dev.lumenmp.velocity.listener.InitialServerListener;
 import dev.lumenmp.velocity.listener.LobbyFallbackListener;
 import dev.lumenmp.velocity.listener.PlayerListener;
@@ -77,6 +74,7 @@ public final class VelocityEngine {
         final var serverRegistry = new ServerRegistry(this.server, this.logger, this.client.serverService());
         final var lamp = LampFactory.create(this, this.server, this.client);
         lamp.register(
+                new AdminCommands(this, this.client),
                 new LobbyCommand(serverRegistry),
                 new MaintenanceCommand(this.client, this.maintenanceService),
                 new SlotsCommand(this));
