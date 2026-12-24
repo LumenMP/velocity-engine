@@ -4,15 +4,19 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.client.profile.Profile;
 import dev.lumenmp.client.profile.ProfileService;
-import dev.lumenmp.velocity.TranslationKeys;
 import dev.lumenmp.velocity.maintenance.MaintenanceService;
 import dev.lumenmp.velocity.maintenance.MaintenanceState;
 import dev.lumenmp.velocity.player.LumenPlayer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.util.UUID;
+
+import static com.velocitypowered.api.event.connection.PreLoginEvent.PreLoginComponentResult.denied;
+import static dev.lumenmp.velocity.TranslationKeys.BASE_KEY;
+import static net.kyori.adventure.text.Component.translatable;
+import static net.kyori.adventure.translation.GlobalTranslator.render;
 
 public final class PlayerListener {
 
@@ -28,15 +32,14 @@ public final class PlayerListener {
     public void onPreLogin(final PreLoginEvent event) {
         final UUID uniqueId = event.getUniqueId();
         if (uniqueId == null) {
-            event.setResult(PreLoginEvent.PreLoginComponentResult.denied(Component.text("Invalid Unique ID")));
+            event.setResult(denied(Component.text("Invalid Unique ID")));
             return;
         }
 
         final String username = event.getUsername();
         final ProfileService profileService = this.client.profileService();
-        if (profileService.findProfileById(uniqueId).isEmpty()) {
-            profileService.createRequest(uniqueId, username);
-        }
+        final Profile profile =
+                profileService.findProfileById(uniqueId).orElseGet(() -> profileService.createRequest(uniqueId, username));
 
         boolean allowed = true;
         final MaintenanceState state = this.maintenanceService.state();
@@ -58,8 +61,10 @@ public final class PlayerListener {
         }
 
         if (!allowed) {
-            event.setResult(PreLoginEvent.PreLoginComponentResult.denied(
-                    Component.text("Maintenance en cours", NamedTextColor.RED)));
+            event.setResult(denied(render(
+                    translatable(
+                            BASE_KEY.append("disconnect").append("maintenance").key()),
+                    profile.locale())));
         }
     }
 
@@ -70,6 +75,6 @@ public final class PlayerListener {
         }
 
         final LumenPlayer lumenPlayer = LumenPlayer.player(event.getPlayer());
-        lumenPlayer.sendMessage(TranslationKeys.BASE_KEY.append("welcome_message"));
+        lumenPlayer.sendMessage(BASE_KEY.append("welcome_message"));
     }
 }
