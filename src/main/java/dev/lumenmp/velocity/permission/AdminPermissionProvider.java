@@ -38,8 +38,7 @@ public final class AdminPermissionProvider implements PermissionProvider {
         }
 
         final UUID uniqueId = player.getUniqueId();
-        return permission ->
-                this.isAdmin(uniqueId) ? Tristate.TRUE : function.getPermissionValue(permission);
+        return permission -> this.isAdmin(uniqueId) ? Tristate.TRUE : function.getPermissionValue(permission);
     }
 
     private boolean isAdmin(final UUID uniqueId) {

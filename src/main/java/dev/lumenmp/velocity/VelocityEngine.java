@@ -88,10 +88,12 @@ public final class VelocityEngine {
                 .buildTask(this, serverRegistry::sync)
                 .repeat(SERVER_SYNC_INTERVAL)
                 .schedule();
-        this.client.serverService().onChange(() -> this.server
-                .getScheduler()
-                .buildTask(this, serverRegistry::sync)
-                .schedule());
+        this.client
+                .serverService()
+                .onChange(() -> this.server
+                        .getScheduler()
+                        .buildTask(this, serverRegistry::sync)
+                        .schedule());
     }
 
     @Subscribe
