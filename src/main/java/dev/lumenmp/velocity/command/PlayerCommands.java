@@ -31,7 +31,7 @@ public final class PlayerCommands {
         this.serverRegistry = serverRegistry;
     }
 
-    @Command("help")
+    @Command({"help", "aide", "?"})
     public void help(final LumenPlayer player) {
         player.sendMessage(HELP_KEY);
     }
