@@ -1,13 +1,17 @@
 package dev.lumenmp.velocity.command;
 
-import com.velocitypowered.api.command.SimpleCommand;
-import com.velocitypowered.api.proxy.Player;
 import dev.kurai.i18n4j.TranslationKey;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.client.profile.Profile;
+import dev.lumenmp.client.rank.type.RankType;
 import dev.lumenmp.velocity.TranslationKeys;
+import dev.lumenmp.velocity.command.annotation.RequiredWeight;
 import dev.lumenmp.velocity.maintenance.MaintenanceService;
 import dev.lumenmp.velocity.maintenance.MaintenanceState;
 import dev.lumenmp.velocity.player.LumenPlayer;
+import revxrsal.commands.annotation.Command;
+import revxrsal.commands.annotation.CommandPlaceholder;
+import revxrsal.commands.annotation.Subcommand;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -15,7 +19,9 @@ import java.util.UUID;
 import static dev.kurai.i18n4j.TranslationKey.translationKey;
 import static net.kyori.adventure.text.Component.text;
 
-public final class MaintenanceCommand implements SimpleCommand {
+@Command("maintenance")
+@RequiredWeight(201)
+public final class MaintenanceCommand {
 
     private static final TranslationKey MAINTENANCE_KEY = TranslationKeys.COMMAND_KEY.append("maintenance");
     private static final TranslationKey STATE_KEY = MAINTENANCE_KEY.append("state");
@@ -30,196 +36,93 @@ public final class MaintenanceCommand implements SimpleCommand {
         this.maintenanceService = maintenanceService;
     }
 
-    @Override
-    public void execute(final Invocation invocation) {
-        if (!(invocation.source() instanceof final Player player)) {
+    @CommandPlaceholder
+    public void root(final LumenPlayer sender) {
+        this.help(sender);
+    }
+
+    @Subcommand({"help", "set", "rank", "rank allow", "rank deny", "player", "player allow", "player deny"})
+    public void help(final LumenPlayer sender) {
+        sender.sendMessage(MAINTENANCE_KEY.append("header"));
+        sender.sendMessage(MAINTENANCE_KEY.append("help"));
+        sender.sendMessage(MAINTENANCE_KEY.append("footer"));
+    }
+
+    @Subcommand("info")
+    public void info(final LumenPlayer sender) {
+        sender.sendMessage(MAINTENANCE_KEY.append("header"));
+        sender.sendMessage(
+                MAINTENANCE_KEY.append("info"),
+                text(this.maintenanceService.state().name().toLowerCase(Locale.ROOT)),
+                text(this.maintenanceService.allowedRanks().size()),
+                text(this.maintenanceService.allowedPlayers().size()));
+        sender.sendMessage(MAINTENANCE_KEY.append("footer"));
+    }
+
+    @Subcommand("set")
+    public void set(final LumenPlayer sender, final MaintenanceState state) {
+        this.maintenanceService.state(state);
+        sender.sendMessage(STATE_KEY.append("success"), text(state.name().toLowerCase(Locale.ROOT)));
+    }
+
+    @Subcommand("rank allow")
+    public void allowRank(final LumenPlayer sender, final RankType rank) {
+        final boolean added = this.maintenanceService.allowRank(rank.id());
+        sender.sendMessage(
+                RANK_KEY.append("allow").append(added ? "success" : "already_authorized"), text(rank.id()));
+    }
+
+    @Subcommand("rank deny")
+    public void denyRank(final LumenPlayer sender, final RankType rank) {
+        final boolean removed = this.maintenanceService.denyRank(rank.id());
+        sender.sendMessage(
+                RANK_KEY.append("deny").append(removed ? "success" : "already_unauthorized"), text(rank.id()));
+    }
+
+    @Subcommand("rank list")
+    public void listRanks(final LumenPlayer sender) {
+        if (this.maintenanceService.allowedRanks().isEmpty()) {
+            sender.sendMessage(RANK_KEY.append("list").append("empty"));
             return;
         }
 
-        final var args = invocation.arguments();
-        final LumenPlayer lumenPlayer = LumenPlayer.player(player);
-        if (args.length < 1 || args[0].equalsIgnoreCase("help")) {
-            this.sendHelp(lumenPlayer);
+        sender.sendMessage(RANK_KEY.append("list"));
+        for (final String rankType : this.maintenanceService.allowedRanks()) {
+            sender.sendMessage(
+                    RANK_KEY.append("list").append("entry"),
+                    sender.render(translationKey("rank." + rankType + ".display")));
+        }
+    }
+
+    @Subcommand("player allow")
+    public void allowPlayer(final LumenPlayer sender, final Profile player) {
+        final boolean added = this.maintenanceService.allowPlayer(player.id());
+        sender.sendMessage(
+                PLAYER_KEY.append("allow").append(added ? "success" : "already_authorized"), text(player.name()));
+    }
+
+    @Subcommand("player deny")
+    public void denyPlayer(final LumenPlayer sender, final Profile player) {
+        final boolean removed = this.maintenanceService.denyPlayer(player.id());
+        sender.sendMessage(
+                PLAYER_KEY.append("deny").append(removed ? "success" : "already_unauthorized"),
+                text(player.name()));
+    }
+
+    @Subcommand("player list")
+    public void listPlayers(final LumenPlayer sender) {
+        if (this.maintenanceService.allowedPlayers().isEmpty()) {
+            sender.sendMessage(PLAYER_KEY.append("list").append("empty"));
             return;
         }
 
-        switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "info" -> {
-                lumenPlayer.sendMessage(MAINTENANCE_KEY.append("header"));
-                lumenPlayer.sendMessage(
-                        MAINTENANCE_KEY.append("info"),
-                        text(this.maintenanceService.state().name().toLowerCase(Locale.ROOT)),
-                        text(this.maintenanceService.allowedRanks().size()),
-                        text(this.maintenanceService.allowedPlayers().size()));
-                lumenPlayer.sendMessage(MAINTENANCE_KEY.append("footer"));
-            }
-
-            case "set" -> {
-                if (args.length < 2) {
-                    this.sendHelp(lumenPlayer);
-                    return;
-                }
-
-                final MaintenanceState state;
-                try {
-                    state = MaintenanceState.valueOf(args[1].toUpperCase(Locale.ROOT));
-                } catch (IllegalArgumentException e) {
-                    lumenPlayer.sendMessage(STATE_KEY.append("invalid_state"), text(args[1]));
-                    return;
-                }
-
-                this.maintenanceService.state(state);
-                lumenPlayer.sendMessage(
-                        STATE_KEY.append("success"), text(state.name().toLowerCase(Locale.ROOT)));
-            }
-
-            case "rank" -> {
-                if (args.length < 2) {
-                    this.sendHelp(lumenPlayer);
-                    return;
-                }
-
-                switch (args[1].toLowerCase(Locale.ROOT)) {
-                    case "allow" ->
-                        this.client
-                                .rankTypeService()
-                                .findRankTypeById(args[2])
-                                .ifPresentOrElse(
-                                        rankType -> {
-                                            if (this.maintenanceService.allowRank(rankType.id())) {
-                                                lumenPlayer.sendMessage(
-                                                        RANK_KEY.append("allow").append("success"),
-                                                        text(rankType.id()));
-                                            } else {
-                                                lumenPlayer.sendMessage(
-                                                        RANK_KEY.append("allow").append("already_authorized"),
-                                                        text(rankType.id()));
-                                            }
-                                        },
-                                        () -> lumenPlayer.sendMessage(
-                                                RANK_KEY.append("allow").append("invalid_rank"), text(args[2])));
-                    case "deny" ->
-                        this.client
-                                .rankTypeService()
-                                .findRankTypeById(args[2])
-                                .ifPresentOrElse(
-                                        rankType -> {
-                                            if (this.maintenanceService.denyRank(rankType.id())) {
-                                                lumenPlayer.sendMessage(
-                                                        RANK_KEY.append("deny").append("success"), text(rankType.id()));
-                                            } else {
-                                                lumenPlayer.sendMessage(
-                                                        RANK_KEY.append("deny").append("already_unauthorized"),
-                                                        text(rankType.id()));
-                                            }
-                                        },
-                                        () -> lumenPlayer.sendMessage(
-                                                RANK_KEY.append("deny").append("invalid_rank"), text(args[2])));
-                    case "list" -> {
-                        if (this.maintenanceService.allowedRanks().isEmpty()) {
-                            lumenPlayer.sendMessage(RANK_KEY.append("list").append("empty"));
-                            return;
-                        }
-
-                        lumenPlayer.sendMessage(RANK_KEY.append("list"));
-                        for (final String rankType : this.maintenanceService.allowedRanks()) {
-                            lumenPlayer.sendMessage(
-                                    RANK_KEY.append("list").append("entry"),
-                                    lumenPlayer.render(translationKey("rank." + rankType + ".display")));
-                        }
-                    }
-                }
-            }
-
-            case "player" -> {
-                if (args.length < 2) {
-                    this.sendHelp(lumenPlayer);
-                    return;
-                }
-
-                switch (args[1].toLowerCase(Locale.ROOT)) {
-                    case "allow" ->
-                        this.client
-                                .profileService()
-                                .findProfileByName(args[2])
-                                .ifPresentOrElse(
-                                        profile -> {
-                                            if (this.maintenanceService.allowPlayer(profile.id())) {
-                                                lumenPlayer.sendMessage(
-                                                        PLAYER_KEY
-                                                                .append("allow")
-                                                                .append("success"),
-                                                        text(profile.name()));
-                                            } else {
-                                                lumenPlayer.sendMessage(
-                                                        PLAYER_KEY
-                                                                .append("allow")
-                                                                .append("already_authorized"),
-                                                        text(profile.name()));
-                                            }
-                                        },
-                                        () -> lumenPlayer.sendMessage(
-                                                PLAYER_KEY.append("allow").append("invalid_profile"), text(args[2])));
-                    case "deny" ->
-                        this.client
-                                .profileService()
-                                .findProfileByName(args[2])
-                                .ifPresentOrElse(
-                                        profile -> {
-                                            if (this.maintenanceService.denyPlayer(profile.id())) {
-                                                lumenPlayer.sendMessage(
-                                                        PLAYER_KEY
-                                                                .append("deny")
-                                                                .append("success"),
-                                                        text(profile.name()));
-                                            } else {
-                                                lumenPlayer.sendMessage(
-                                                        PLAYER_KEY
-                                                                .append("deny")
-                                                                .append("already_unauthorized"),
-                                                        text(profile.name()));
-                                            }
-                                        },
-                                        () -> lumenPlayer.sendMessage(
-                                                PLAYER_KEY.append("deny").append("invalid_profile"), text(args[2])));
-                    case "list" -> {
-                        if (this.maintenanceService.allowedPlayers().isEmpty()) {
-                            lumenPlayer.sendMessage(PLAYER_KEY.append("list").append("empty"));
-                            return;
-                        }
-
-                        lumenPlayer.sendMessage(PLAYER_KEY.append("list"));
-                        for (final UUID uuid : this.maintenanceService.allowedPlayers()) {
-                            this.client
-                                    .profileService()
-                                    .findProfileById(uuid)
-                                    .ifPresent(profile -> lumenPlayer.sendMessage(
-                                            PLAYER_KEY.append("list").append("entry"), text(profile.name())));
-                        }
-                    }
-                }
-            }
+        sender.sendMessage(PLAYER_KEY.append("list"));
+        for (final UUID uuid : this.maintenanceService.allowedPlayers()) {
+            this.client
+                    .profileService()
+                    .findProfileById(uuid)
+                    .ifPresent(profile ->
+                            sender.sendMessage(PLAYER_KEY.append("list").append("entry"), text(profile.name())));
         }
-    }
-
-    private void sendHelp(final LumenPlayer player) {
-        player.sendMessage(MAINTENANCE_KEY.append("header"));
-        player.sendMessage(MAINTENANCE_KEY.append("help"));
-        player.sendMessage(MAINTENANCE_KEY.append("footer"));
-    }
-
-    @Override
-    public boolean hasPermission(final Invocation invocation) {
-        if (!(invocation.source() instanceof final Player player)) {
-            return true;
-        }
-
-        return this.client.rankService().findActiveRanksByOwner(player.getUniqueId()).stream()
-                .anyMatch(rank -> this.client
-                                .rankTypeService()
-                                .findRankTypeById(rank.rankType())
-                                .orElseThrow()
-                                .weight()
-                        > 200);
     }
 }

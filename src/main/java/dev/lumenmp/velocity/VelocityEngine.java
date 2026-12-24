@@ -3,7 +3,6 @@ package dev.lumenmp.velocity;
 import com.crowdin.client.Client;
 import com.crowdin.client.core.model.Credentials;
 import com.google.inject.Inject;
-import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.event.EventManager;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
@@ -13,6 +12,7 @@ import dev.kurai.i18n4j.TranslationStore;
 import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
 import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.velocity.command.LampFactory;
 import dev.lumenmp.velocity.command.LobbyCommand;
 import dev.lumenmp.velocity.command.MaintenanceCommand;
 import dev.lumenmp.velocity.command.SlotsCommand;
@@ -25,6 +25,7 @@ import dev.lumenmp.velocity.player.LumenPlayerHolder;
 import dev.lumenmp.velocity.server.ServerRegistry;
 import net.kyori.adventure.translation.GlobalTranslator;
 import org.slf4j.Logger;
+import revxrsal.commands.velocity.VelocityVisitors;
 
 import java.time.Duration;
 
@@ -74,15 +75,12 @@ public final class VelocityEngine {
         eventManager.register(this, new ServerListener(this));
 
         final var serverRegistry = new ServerRegistry(this.server, this.logger, this.client.serverService());
-        final CommandManager commandManager = this.server.getCommandManager();
-        commandManager.register(
-                commandManager.metaBuilder("hub").aliases("lobby").plugin(this).build(),
-                new LobbyCommand(serverRegistry));
-        commandManager.register(
-                commandManager.metaBuilder("maintenance").plugin(this).build(),
-                new MaintenanceCommand(this.client, this.maintenanceService));
-        commandManager.register(
-                commandManager.metaBuilder("slots").plugin(this).build(), new SlotsCommand(this.client, this));
+        final var lamp = LampFactory.create(this, this.server, this.client);
+        lamp.register(
+                new LobbyCommand(serverRegistry),
+                new MaintenanceCommand(this.client, this.maintenanceService),
+                new SlotsCommand(this));
+        lamp.accept(VelocityVisitors.brigadier(this.server));
 
         eventManager.register(this, new InitialServerListener(serverRegistry));
         eventManager.register(this, new LobbyFallbackListener(serverRegistry));
