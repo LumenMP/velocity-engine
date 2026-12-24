@@ -17,6 +17,7 @@ import static net.kyori.adventure.text.Component.text;
 public final class AdminCommands {
 
     private static final TranslationKey BROADCAST_KEY = TranslationKeys.COMMAND_KEY.append("broadcast");
+    private static final TranslationKey LOOKUP_KEY = TranslationKeys.COMMAND_KEY.append("lookup");
 
     private final VelocityEngine engine;
     private final LumenClient client;
@@ -24,6 +25,18 @@ public final class AdminCommands {
     public AdminCommands(final VelocityEngine engine, final LumenClient client) {
         this.engine = engine;
         this.client = client;
+    }
+
+    @Command("lookup")
+    @RequiredWeight(200)
+    public void lookup(final LumenPlayer player, final Player target) {
+        target.getCurrentServer()
+                .ifPresentOrElse(
+                        connection -> player.sendMessage(
+                                LOOKUP_KEY,
+                                Component.text(target.getUsername()),
+                                Component.text(connection.getServerInfo().getName())),
+                        () -> player.sendMessage(LOOKUP_KEY.append("offline"), Component.text(target.getUsername())));
     }
 
     @Command({"broadcast", "bc"})
