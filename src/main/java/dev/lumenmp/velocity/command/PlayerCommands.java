@@ -12,14 +12,20 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-public final class LobbyCommand {
+public final class PlayerCommands {
 
+    private static final TranslationKey HELP_KEY = TranslationKeys.COMMAND_KEY.append("help");
     private static final TranslationKey LOBBY_KEY = TranslationKeys.COMMAND_KEY.append("hub");
 
     private final ServerRegistry serverRegistry;
 
-    public LobbyCommand(final ServerRegistry serverRegistry) {
+    public PlayerCommands(final ServerRegistry serverRegistry) {
         this.serverRegistry = serverRegistry;
+    }
+
+    @Command("help")
+    public void help(final LumenPlayer player) {
+        player.sendMessage(HELP_KEY);
     }
 
     @Command({"hub", "lobby"})
