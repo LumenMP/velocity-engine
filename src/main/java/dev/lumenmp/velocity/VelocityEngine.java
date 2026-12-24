@@ -6,6 +6,7 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.EventManager;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
+import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import dev.kurai.i18n4j.TranslationStore;
@@ -29,7 +30,7 @@ import java.time.Duration;
 @Plugin(id = "velocity-lumen", name = "Velocity-Engine", authors = "kurai")
 public final class VelocityEngine {
 
-    private static final Duration SERVER_SYNC_INTERVAL = Duration.ofSeconds(2);
+    private static final Duration SERVER_SYNC_INTERVAL = Duration.ofSeconds(5);
 
     private final ProxyServer server;
     private final Logger logger;
@@ -50,7 +51,7 @@ public final class VelocityEngine {
         final String baseUrl = System.getenv("LUMEN_CLIENT_BASE_URL");
         final String apiKey = System.getenv("LUMEN_CLIENT_API_KEY");
 
-        this.client = new LumenClient(baseUrl, apiKey);
+        this.client = new LumenClient(baseUrl, apiKey, System.getenv("LUMEN_CLIENT_REDIS_URL"));
 
         this.maintenanceService = new MaintenanceService();
         this.playerHolder = new LumenPlayerHolder(this.client);
@@ -87,6 +88,15 @@ public final class VelocityEngine {
                 .buildTask(this, serverRegistry::sync)
                 .repeat(SERVER_SYNC_INTERVAL)
                 .schedule();
+        this.client.serverService().onChange(() -> this.server
+                .getScheduler()
+                .buildTask(this, serverRegistry::sync)
+                .schedule());
+    }
+
+    @Subscribe
+    public void onShutdown(final ProxyShutdownEvent event) {
+        this.client.close();
     }
 
     public ProxyServer server() {

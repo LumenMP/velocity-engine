@@ -11,7 +11,9 @@ repositories {
 }
 
 dependencies {
-    implementation("dev.lumenmp.java-client:java-client:0.0.1")
+    implementation("dev.lumenmp.java-client:java-client:0.0.1") {
+        exclude(group = "org.slf4j")
+    }
 
     implementation("dev.kurai.i18n4j:i18n4j:0.0.6")
     implementation("dev.kurai.i18n4j:extra-adventure:0.0.6")
