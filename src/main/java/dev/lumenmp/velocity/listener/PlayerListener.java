@@ -1,6 +1,7 @@
 package dev.lumenmp.velocity.listener;
 
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
@@ -87,5 +88,10 @@ public final class PlayerListener {
 
         final LumenPlayer lumenPlayer = LumenPlayer.player(event.getPlayer());
         lumenPlayer.sendMessage(BASE_KEY.append("welcome_message"));
+    }
+
+    @Subscribe(priority = Short.MIN_VALUE)
+    public void onDisconnect(final DisconnectEvent event) {
+        this.engine.playerHolder().remove(event.getPlayer());
     }
 }

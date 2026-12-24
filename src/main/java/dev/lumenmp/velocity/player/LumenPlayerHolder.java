@@ -1,10 +1,10 @@
 package dev.lumenmp.velocity.player;
 
-import com.google.common.collect.Maps;
 import com.velocitypowered.api.proxy.Player;
 import dev.lumenmp.client.LumenClient;
 
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class LumenPlayerHolder {
 
@@ -15,7 +15,7 @@ public final class LumenPlayerHolder {
     private final LumenClient client;
 
     public LumenPlayerHolder(final LumenClient client) {
-        this.holder = Maps.newHashMap();
+        this.holder = new ConcurrentHashMap<>();
         this.client = client;
 
         instance = this;
@@ -27,5 +27,9 @@ public final class LumenPlayerHolder {
 
     public LumenPlayer player(final Player player) {
         return this.holder.computeIfAbsent(player, p -> new LumenPlayer(p, this.client));
+    }
+
+    public void remove(final Player player) {
+        this.holder.remove(player);
     }
 }
