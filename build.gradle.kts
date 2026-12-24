@@ -19,6 +19,10 @@ dependencies {
 
     implementation("com.github.crowdin:crowdin-api-client-java:1.36.0")
 
+    implementation("io.github.revxrsal:lamp.common:4.0.1")
+    implementation("io.github.revxrsal:lamp.velocity:4.0.1")
+    implementation("io.github.revxrsal:lamp.brigadier:4.0.1")
+
     compileOnly("com.velocitypowered:velocity-api:4.4.2-SNAPSHOT")
     annotationProcessor("com.velocitypowered:velocity-api:4.4.2-SNAPSHOT")
 }
@@ -28,7 +32,12 @@ tasks {
         dependsOn(shadowJar)
     }
 
+    compileJava {
+        options.compilerArgs.add("-parameters")
+    }
+
     shadowJar {
         archiveClassifier = ""
+        relocate("revxrsal.commands", "dev.lumenmp.velocity.libs.lamp")
     }
 }
