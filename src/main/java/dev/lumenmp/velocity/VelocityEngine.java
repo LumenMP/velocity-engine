@@ -93,6 +93,14 @@ public final class VelocityEngine {
                 .schedule();
     }
 
+    public ProxyServer server() {
+        return this.server;
+    }
+
+    public Logger logger() {
+        return this.logger;
+    }
+
     public LumenPlayerHolder playerHolder() {
         return this.playerHolder;
     }
