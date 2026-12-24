@@ -4,5 +4,4 @@ public enum MaintenanceState {
     DISABLED,
     WHITELISTED,
     STAFF_ONLY,
-    ;
 }

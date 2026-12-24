@@ -24,14 +24,16 @@ public final class MaintenanceStateParameterType implements ParameterType<Veloci
 
     @Override
     public MaintenanceState parse(
-            final @NonNull MutableStringStream input,
-            final @NonNull ExecutionContext<VelocityCommandActor> context) {
+            final @NonNull MutableStringStream input, final @NonNull ExecutionContext<VelocityCommandActor> context) {
         final String name = input.readString();
         try {
             return MaintenanceState.valueOf(name.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new TranslatableCommandException(
-                    TranslationKeys.COMMAND_KEY.append("maintenance").append("state").append("invalid_state"),
+                    TranslationKeys.COMMAND_KEY
+                            .append("maintenance")
+                            .append("state")
+                            .append("invalid_state"),
                     text(name));
         }
     }

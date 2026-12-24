@@ -25,8 +25,7 @@ public final class RankTypeParameterType implements ParameterType<VelocityComman
 
     @Override
     public RankType parse(
-            final @NonNull MutableStringStream input,
-            final @NonNull ExecutionContext<VelocityCommandActor> context) {
+            final @NonNull MutableStringStream input, final @NonNull ExecutionContext<VelocityCommandActor> context) {
         final String id = input.readString();
         return this.client
                 .rankTypeService()
@@ -37,7 +36,9 @@ public final class RankTypeParameterType implements ParameterType<VelocityComman
 
     @Override
     public @NonNull SuggestionProvider<VelocityCommandActor> defaultSuggestions() {
-        return SuggestionProvider.fromAsync(_ -> CompletableFuture.supplyAsync(() ->
-                this.client.rankTypeService().findRankTypes().stream().map(RankType::id).toList()));
+        return SuggestionProvider.fromAsync(
+                _ -> CompletableFuture.supplyAsync(() -> this.client.rankTypeService().findRankTypes().stream()
+                        .map(RankType::id)
+                        .toList()));
     }
 }

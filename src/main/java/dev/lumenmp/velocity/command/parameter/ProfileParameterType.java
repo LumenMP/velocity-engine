@@ -27,8 +27,7 @@ public final class ProfileParameterType implements ParameterType<VelocityCommand
 
     @Override
     public Profile parse(
-            final @NonNull MutableStringStream input,
-            final @NonNull ExecutionContext<VelocityCommandActor> context) {
+            final @NonNull MutableStringStream input, final @NonNull ExecutionContext<VelocityCommandActor> context) {
         final String name = input.readString();
         return this.client
                 .profileService()
@@ -39,6 +38,7 @@ public final class ProfileParameterType implements ParameterType<VelocityCommand
 
     @Override
     public @NonNull SuggestionProvider<VelocityCommandActor> defaultSuggestions() {
-        return context -> this.server.getAllPlayers().stream().map(Player::getUsername).toList();
+        return context ->
+                this.server.getAllPlayers().stream().map(Player::getUsername).toList();
     }
 }

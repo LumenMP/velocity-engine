@@ -68,8 +68,7 @@ public final class MaintenanceCommand {
     @Subcommand("rank allow")
     public void allowRank(final LumenPlayer sender, final RankType rank) {
         final boolean added = this.maintenanceService.allowRank(rank.id());
-        sender.sendMessage(
-                RANK_KEY.append("allow").append(added ? "success" : "already_authorized"), text(rank.id()));
+        sender.sendMessage(RANK_KEY.append("allow").append(added ? "success" : "already_authorized"), text(rank.id()));
     }
 
     @Subcommand("rank deny")
@@ -105,8 +104,7 @@ public final class MaintenanceCommand {
     public void denyPlayer(final LumenPlayer sender, final Profile player) {
         final boolean removed = this.maintenanceService.denyPlayer(player.id());
         sender.sendMessage(
-                PLAYER_KEY.append("deny").append(removed ? "success" : "already_unauthorized"),
-                text(player.name()));
+                PLAYER_KEY.append("deny").append(removed ? "success" : "already_unauthorized"), text(player.name()));
     }
 
     @Subcommand("player list")

@@ -33,8 +33,8 @@ public final class LampFactory {
                 .parameterTypes(types -> types.addParameterType(RankType.class, new RankTypeParameterType(client))
                         .addParameterType(Profile.class, new ProfileParameterType(server, client))
                         .addParameterType(MaintenanceState.class, new MaintenanceStateParameterType()))
-                .dispatcherSettings(settings -> settings.rejectTrailingInput(true)
-                        .failureHandler(new LumenFailureHandler()))
+                .dispatcherSettings(
+                        settings -> settings.rejectTrailingInput(true).failureHandler(new LumenFailureHandler()))
                 .exceptionHandler(new LumenExceptionHandler())
                 .build();
     }
