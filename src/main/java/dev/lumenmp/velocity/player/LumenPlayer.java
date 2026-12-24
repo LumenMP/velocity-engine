@@ -30,11 +30,18 @@ public final class LumenPlayer {
     }
 
     public void sendMessage(final TranslationKey key, final ComponentLike... args) {
-        this.player.sendMessage(this.render(Component.translatable(key.key()).arguments(args)));
+        this.player.sendMessage(this.render(key, args));
+    }
+
+    public Component render(final TranslationKey key, final ComponentLike... args) {
+        return this.render(Component.translatable(key.key()).arguments(args));
     }
 
     public Component render(final TranslatableComponent component) {
-        final Optional<Profile> profileOptional = this.client.profileService().findProfileById(this.player.getUniqueId());
-        return profileOptional.map(profile -> GlobalTranslator.render(component, profile.locale())).orElse(component);
+        final Optional<Profile> profileOptional =
+                this.client.profileService().findProfileById(this.player.getUniqueId());
+        return profileOptional
+                .map(profile -> GlobalTranslator.render(component, profile.locale()))
+                .orElse(component);
     }
 }
