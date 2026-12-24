@@ -12,6 +12,7 @@ import dev.lumenmp.velocity.player.LumenPlayer;
 import java.util.Locale;
 import java.util.UUID;
 
+import static dev.kurai.i18n4j.TranslationKey.translationKey;
 import static net.kyori.adventure.text.Component.text;
 
 public final class MaintenanceCommand implements SimpleCommand {
@@ -122,7 +123,9 @@ public final class MaintenanceCommand implements SimpleCommand {
 
                         lumenPlayer.sendMessage(RANK_KEY.append("list"));
                         for (final String rankType : this.maintenanceService.allowedRanks()) {
-                            lumenPlayer.sendMessage(RANK_KEY.append("list").append("entry"), text(rankType));
+                            lumenPlayer.sendMessage(
+                                    RANK_KEY.append("list").append("entry"),
+                                    lumenPlayer.render(translationKey("rank." + rankType + ".display")));
                         }
                     }
                 }
