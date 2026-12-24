@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public final class MaintenanceService {
 
-    private final Set<String> allowedRanks = Sets.newHashSet();
+    private final Set<String> allowedRanks = Sets.newHashSet("admin");
     private final Set<UUID> allowedPlayers = Sets.newHashSet();
 
     private MaintenanceState state = MaintenanceState.STAFF_ONLY;
