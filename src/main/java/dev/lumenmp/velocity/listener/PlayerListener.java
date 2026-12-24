@@ -2,12 +2,15 @@ package dev.lumenmp.velocity.listener;
 
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
+import com.velocitypowered.api.proxy.Player;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.client.profile.Profile;
 import dev.lumenmp.client.profile.ProfileService;
-import dev.lumenmp.velocity.maintenance.MaintenanceService;
+import dev.lumenmp.velocity.VelocityEngine;
 import dev.lumenmp.velocity.maintenance.MaintenanceState;
+import dev.lumenmp.velocity.permission.AdminPermissionProvider;
 import dev.lumenmp.velocity.player.LumenPlayer;
 import net.kyori.adventure.text.Component;
 
@@ -21,11 +24,18 @@ import static net.kyori.adventure.translation.GlobalTranslator.render;
 public final class PlayerListener {
 
     private final LumenClient client;
-    private final MaintenanceService maintenanceService;
+    private final VelocityEngine engine;
 
-    public PlayerListener(final LumenClient client, final MaintenanceService maintenanceService) {
+    public PlayerListener(final LumenClient client, final VelocityEngine engine) {
         this.client = client;
-        this.maintenanceService = maintenanceService;
+        this.engine = engine;
+    }
+
+    @Subscribe
+    public void onPermissionsSetup(final PermissionsSetupEvent event) {
+        if (event.getSubject() instanceof Player) {
+            event.setProvider(new AdminPermissionProvider(this.client, this.engine.logger(), event.getProvider()));
+        }
     }
 
     @Subscribe
@@ -38,14 +48,15 @@ public final class PlayerListener {
 
         final String username = event.getUsername();
         final ProfileService profileService = this.client.profileService();
-        final Profile profile =
-                profileService.findProfileById(uniqueId).orElseGet(() -> profileService.createRequest(uniqueId, username));
+        final Profile profile = profileService
+                .findProfileById(uniqueId)
+                .orElseGet(() -> profileService.createRequest(uniqueId, username));
 
         boolean allowed = true;
-        final MaintenanceState state = this.maintenanceService.state();
+        final MaintenanceState state = this.engine.maintenanceService().state();
         if (state == MaintenanceState.STAFF_ONLY || state == MaintenanceState.WHITELISTED) {
             allowed = false;
-            for (final String allowedRank : this.maintenanceService.allowedRanks()) {
+            for (final String allowedRank : this.engine.maintenanceService().allowedRanks()) {
                 if (this.client.rankService().findActiveRanksByOwner(uniqueId).stream()
                         .anyMatch(rank -> rank.rankType().equalsIgnoreCase(allowedRank))) {
                     allowed = true;
@@ -55,7 +66,7 @@ public final class PlayerListener {
         }
 
         if (state == MaintenanceState.WHITELISTED) {
-            if (this.maintenanceService.allowedPlayers().contains(uniqueId)) {
+            if (this.engine.maintenanceService().allowedPlayers().contains(uniqueId)) {
                 allowed = true;
             }
         }

@@ -68,7 +68,7 @@ public final class VelocityEngine {
     @Subscribe
     public void onInitialize(final ProxyInitializeEvent event) {
         final EventManager eventManager = this.server.getEventManager();
-        eventManager.register(this, new PlayerListener(this.client, this.maintenanceService));
+        eventManager.register(this, new PlayerListener(this.client, this));
         eventManager.register(this, new ServerListener(this));
 
         final var serverRegistry = new ServerRegistry(this.server, this.logger, this.client.serverService());
