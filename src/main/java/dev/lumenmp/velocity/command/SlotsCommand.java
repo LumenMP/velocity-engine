@@ -9,7 +9,7 @@ import revxrsal.commands.annotation.Command;
 
 import static net.kyori.adventure.text.Component.text;
 
-@RequiredWeight(201)
+@RequiredWeight(200)
 public final class SlotsCommand {
 
     private static final TranslationKey SLOTS_KEY = TranslationKeys.COMMAND_KEY.append("slots");

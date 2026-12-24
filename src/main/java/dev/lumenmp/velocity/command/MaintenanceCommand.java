@@ -20,7 +20,7 @@ import static dev.kurai.i18n4j.TranslationKey.translationKey;
 import static net.kyori.adventure.text.Component.text;
 
 @Command("maintenance")
-@RequiredWeight(201)
+@RequiredWeight(200)
 public final class MaintenanceCommand {
 
     private static final TranslationKey MAINTENANCE_KEY = TranslationKeys.COMMAND_KEY.append("maintenance");
