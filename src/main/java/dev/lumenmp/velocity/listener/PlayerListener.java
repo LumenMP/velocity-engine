@@ -9,6 +9,7 @@ import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.client.exception.LumenException;
 import dev.lumenmp.client.profile.Profile;
 import dev.lumenmp.client.profile.ProfileService;
 import dev.lumenmp.velocity.VelocityEngine;
@@ -96,6 +97,8 @@ public final class PlayerListener {
             return;
         }
 
+        this.updateName(profile, player.getUsername());
+
         final Optional<String> virtualHost = player.getVirtualHost().map(InetSocketAddress::getHostString);
         if (virtualHost.isPresent()
                 && virtualHost.get().startsWith("link.")
@@ -108,6 +111,20 @@ public final class PlayerListener {
                     translatable(BASE_KEY.append("disconnect").append("link").key())
                             .arguments(text(linkCode)),
                     profile.locale())));
+        }
+    }
+
+    private void updateName(final Profile profile, final String username) {
+        if (profile.name().equals(username)) {
+            return;
+        }
+
+        final String previousName = profile.name();
+        profile.name(username);
+        try {
+            this.client.profileService().saveProfile(profile);
+        } catch (final LumenException e) {
+            this.engine.logger().warn("Could not rename profile {} from {} to {}", profile.id(), previousName, username, e);
         }
     }
 
