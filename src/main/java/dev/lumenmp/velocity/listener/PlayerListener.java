@@ -4,6 +4,7 @@ import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.LoginEvent;
+import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
@@ -114,6 +115,16 @@ public final class PlayerListener {
         }
     }
 
+    @Subscribe
+    public void onPostLogin(final PostLoginEvent event) {
+        final Player player = event.getPlayer();
+        try {
+            this.client.profileService().recordLogin(player.getUniqueId());
+        } catch (final LumenException e) {
+            this.engine.logger().warn("Could not record login of {}", player.getUsername(), e);
+        }
+    }
+
     private void updateName(final Profile profile, final String username) {
         if (profile.name().equals(username)) {
             return;
@@ -124,7 +135,9 @@ public final class PlayerListener {
         try {
             this.client.profileService().saveProfile(profile);
         } catch (final LumenException e) {
-            this.engine.logger().warn("Could not rename profile {} from {} to {}", profile.id(), previousName, username, e);
+            this.engine
+                    .logger()
+                    .warn("Could not rename profile {} from {} to {}", profile.id(), previousName, username, e);
         }
     }
 
