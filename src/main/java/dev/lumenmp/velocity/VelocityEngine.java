@@ -76,7 +76,7 @@ public final class VelocityEngine {
         final var lamp = LampFactory.create(this, this.server, this.client);
         lamp.register(
                 new AdminCommands(this, this.client),
-                new PlayerCommands(this, serverRegistry),
+                new PlayerCommands(this, this.client, serverRegistry),
                 new MaintenanceCommand(this.client, this.maintenanceService),
                 new SlotsCommand(this));
         lamp.accept(VelocityVisitors.brigadier(this.server));
