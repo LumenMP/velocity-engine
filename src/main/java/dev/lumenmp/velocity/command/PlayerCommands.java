@@ -1,11 +1,14 @@
 package dev.lumenmp.velocity.command;
 
+import com.google.common.collect.Maps;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ServerConnection;
 import dev.kurai.i18n4j.TranslationKey;
 import dev.lumenmp.velocity.TranslationKeys;
+import dev.lumenmp.velocity.VelocityEngine;
 import dev.lumenmp.velocity.player.LumenPlayer;
 import dev.lumenmp.velocity.server.ServerRegistry;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.Tag;
@@ -13,9 +16,7 @@ import net.kyori.adventure.text.minimessage.translation.Argument;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Default;
 
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static net.kyori.adventure.text.Component.text;
 
@@ -24,11 +25,53 @@ public final class PlayerCommands {
     private static final TranslationKey HELP_KEY = TranslationKeys.COMMAND_KEY.append("help");
     private static final TranslationKey LOBBY_KEY = TranslationKeys.COMMAND_KEY.append("hub");
     private static final TranslationKey LATENCY_KEY = TranslationKeys.COMMAND_KEY.append("latency");
+    private static final TranslationKey PRIVATE_MESSAGE_KEY = TranslationKeys.COMMAND_KEY.append("private_message");
+    private static final TranslationKey REPLY_KEY = TranslationKeys.COMMAND_KEY.append("reply");
 
+    private final VelocityEngine engine;
     private final ServerRegistry serverRegistry;
 
-    public PlayerCommands(final ServerRegistry serverRegistry) {
+    private final Map<UUID, UUID> lastMessageReceived;
+
+    public PlayerCommands(final VelocityEngine engine, final ServerRegistry serverRegistry) {
+        this.engine = engine;
         this.serverRegistry = serverRegistry;
+        this.lastMessageReceived = Maps.newHashMap();
+    }
+
+    @Command({"tell", "msg", "mp"})
+    public void tell(final LumenPlayer player, final Player receiver, final Component message) {
+        if (player.player().getUniqueId().equals(receiver.getUniqueId())) {
+            player.sendMessage(PRIVATE_MESSAGE_KEY.append("cannot_message_self"));
+            return;
+        }
+
+        this.sendMessage(player, LumenPlayer.player(receiver), message);
+    }
+
+    @Command({"reply", "r"})
+    public void reply(final LumenPlayer player, final Component message) {
+        final UUID uuid = this.lastMessageReceived.get(player.player().getUniqueId());
+        if (uuid == null) {
+            player.sendMessage(REPLY_KEY.append("no_message_received"));
+            return;
+        }
+
+        this.engine
+                .server()
+                .getPlayer(uuid)
+                .ifPresentOrElse(
+                        receiver -> this.sendMessage(player, LumenPlayer.player(receiver), message),
+                        () -> player.sendMessage(REPLY_KEY.append("offline_receiver")));
+    }
+
+    private void sendMessage(final LumenPlayer sender, final LumenPlayer receiver, final Component message) {
+        this.lastMessageReceived.put(
+                receiver.player().getUniqueId(), sender.player().getUniqueId());
+        sender.sendMessage(
+                PRIVATE_MESSAGE_KEY.append("sent"), text(receiver.player().getUsername()), message);
+        receiver.sendMessage(
+                PRIVATE_MESSAGE_KEY.append("received"), text(sender.player().getUsername()), message);
     }
 
     @Command({"help", "aide", "?"})
