@@ -1,7 +1,9 @@
 package dev.lumenmp.velocity.listener;
 
+import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
@@ -15,10 +17,13 @@ import dev.lumenmp.velocity.permission.AdminPermissionProvider;
 import dev.lumenmp.velocity.player.LumenPlayer;
 import net.kyori.adventure.text.Component;
 
+import java.net.InetSocketAddress;
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.velocitypowered.api.event.connection.PreLoginEvent.PreLoginComponentResult.denied;
 import static dev.lumenmp.velocity.TranslationKeys.BASE_KEY;
+import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.translation.GlobalTranslator.render;
 
@@ -76,6 +81,32 @@ public final class PlayerListener {
             event.setResult(denied(render(
                     translatable(
                             BASE_KEY.append("disconnect").append("maintenance").key()),
+                    profile.locale())));
+        }
+    }
+
+    @Subscribe
+    public void onLogin(final LoginEvent event) {
+        final Player player = event.getPlayer();
+        final Profile profile = this.client
+                .profileService()
+                .findProfileById(player.getUniqueId())
+                .orElse(null);
+        if (profile == null) {
+            return;
+        }
+
+        final Optional<String> virtualHost = player.getVirtualHost().map(InetSocketAddress::getHostString);
+        if (virtualHost.isPresent()
+                && virtualHost.get().startsWith("link.")
+                && profile.discordId().isEmpty()) {
+            final String linkCode = this.client
+                    .discordLinkService()
+                    .createLinkCode(profile.id())
+                    .code();
+            event.setResult(ResultedEvent.ComponentResult.denied(render(
+                    translatable(BASE_KEY.append("disconnect").append("link").key())
+                            .arguments(text(linkCode)),
                     profile.locale())));
         }
     }
