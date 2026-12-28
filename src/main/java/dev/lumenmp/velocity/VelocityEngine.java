@@ -10,7 +10,6 @@ import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import dev.kurai.i18n4j.TranslationStore;
-import dev.kurai.i18n4j.adventure.BuiltinMiniMessageTranslator;
 import dev.kurai.i18n4j.crowdin.CrowdinTranslationProvider;
 import dev.lumenmp.client.LumenClient;
 import dev.lumenmp.velocity.command.*;
@@ -21,7 +20,7 @@ import dev.lumenmp.velocity.listener.ServerListener;
 import dev.lumenmp.velocity.maintenance.MaintenanceService;
 import dev.lumenmp.velocity.player.LumenPlayerHolder;
 import dev.lumenmp.velocity.server.ServerRegistry;
-import net.kyori.adventure.translation.GlobalTranslator;
+import dev.lumenmp.velocity.i18n.TranslationService;
 import org.slf4j.Logger;
 import revxrsal.commands.velocity.VelocityVisitors;
 
@@ -39,7 +38,7 @@ public final class VelocityEngine {
 
     private final LumenPlayerHolder playerHolder;
     private final MaintenanceService maintenanceService;
-    private final TranslationStore translationStore;
+    private final TranslationService translationService;
 
     private int slots = 250;
 
@@ -55,15 +54,10 @@ public final class VelocityEngine {
 
         this.maintenanceService = new MaintenanceService();
         this.playerHolder = new LumenPlayerHolder(this.client);
-        this.translationStore = TranslationStore.translationStore();
-        final CrowdinTranslationProvider translationProvider =
-                new CrowdinTranslationProvider(Long.parseLong(System.getenv("CROWDIN_PROJECT_ID")));
-        final var translations = translationProvider.provideTranslations(
+        this.translationService = new TranslationService(
+                new CrowdinTranslationProvider(Long.parseLong(System.getenv("CROWDIN_PROJECT_ID"))),
                 new Client(new Credentials(System.getenv("CROWDIN_TOKEN"), null)));
-        this.logger.info("Loaded {} translations", translations.size());
-        this.translationStore.insertMany(translations);
-
-        GlobalTranslator.translator().addSource(new BuiltinMiniMessageTranslator(this.translationStore));
+        this.logger.info("Loaded {} translations", this.translationService.reload());
     }
 
     @Subscribe
@@ -78,7 +72,8 @@ public final class VelocityEngine {
                 new AdminCommands(this, this.client),
                 new PlayerCommands(this, this.client, serverRegistry),
                 new MaintenanceCommand(this.client, this.maintenanceService),
-                new SlotsCommand(this));
+                new SlotsCommand(this),
+                new LumenCommand(this, this.translationService));
         lamp.accept(VelocityVisitors.brigadier(this.server));
 
         eventManager.register(this, new InitialServerListener(serverRegistry));
@@ -118,7 +113,7 @@ public final class VelocityEngine {
     }
 
     public TranslationStore translationStore() {
-        return this.translationStore;
+        return this.translationService.store();
     }
 
     public int slots() {
