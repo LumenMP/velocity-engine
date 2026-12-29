@@ -5,6 +5,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ServerConnection;
 import dev.kurai.i18n4j.TranslationKey;
 import dev.lumenmp.client.LumenClient;
+import dev.lumenmp.client.link.DiscordLinkCode;
 import dev.lumenmp.velocity.TranslationKeys;
 import dev.lumenmp.velocity.VelocityEngine;
 import dev.lumenmp.velocity.player.LumenPlayer;
@@ -29,6 +30,7 @@ public final class PlayerCommands {
     private static final TranslationKey PRIVATE_MESSAGE_KEY = TranslationKeys.COMMAND_KEY.append("private_message");
     private static final TranslationKey REPLY_KEY = TranslationKeys.COMMAND_KEY.append("reply");
     private static final TranslationKey UNLINK_KEY = TranslationKeys.COMMAND_KEY.append("unlink");
+    private static final TranslationKey LINK_KEY = TranslationKeys.COMMAND_KEY.append("link");
 
     private final VelocityEngine engine;
     private final LumenClient client;
@@ -55,6 +57,20 @@ public final class PlayerCommands {
                                     player.sendMessage(UNLINK_KEY.append("success"));
                                 },
                                 () -> player.sendMessage(UNLINK_KEY.append("not_linked"))));
+    }
+
+    @Command("link")
+    public void link(final LumenPlayer player) {
+        this.client
+                .profileService()
+                .findProfileById(player.player().getUniqueId())
+                .ifPresent(profile -> profile.discordId()
+                        .ifPresentOrElse(_ -> player.sendMessage(LINK_KEY.append("already_linked")), () -> {
+                            final DiscordLinkCode code = this.client
+                                    .discordLinkService()
+                                    .createLinkCode(player.player().getUniqueId());
+                            player.sendMessage(LINK_KEY.append("link"), text(code.code()));
+                        }));
     }
 
     @Command({"tell", "msg", "mp"})
